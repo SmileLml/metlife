@@ -143,6 +143,7 @@ class zentaomaxTesttask extends testtaskModel
      */
     public function getProjectTasks($projectID, $productID = 0, $orderBy = 'id_desc', $pager = null, $status = '')
     {
+        $checkedItem = $this->post->checkedItem ? $this->post->checkedItem : $this->cookie->checkedItem;
         $tasks = $this->dao->select("t1.*, t1.id AS idName, t5.multiple, IF(t4.shadow = 1, t5.name, t4.name) AS productName, t3.name AS executionName, t2.name AS buildName, t2.branch AS branch, t5.name AS projectName, t4.`order` AS productOrder, CONCAT(t3.name, '/', t2.name) as executionBuild")
             ->from(TABLE_TESTTASK)->alias('t1')
             ->leftJoin(TABLE_BUILD)->alias('t2')->on('t1.build = t2.id')
@@ -155,6 +156,7 @@ class zentaomaxTesttask extends testtaskModel
             ->markRight(1)
             ->andWhere('t1.auto')->ne('unit')
             ->andWhere('t1.deleted')->eq('0')
+            ->beginIF($checkedItem)->andWhere('t1.id')->in(explode(',', $checkedItem))->fi()
             ->beginIF($productID)->andWhere('(t1.product')->eq($productID)->orWhere('t6.product')->eq($productID)->markRight(1)->fi()
             ->beginIF($status)->andWhere('t1.status')->eq($status)->fi()
             ->orderBy($orderBy)
@@ -180,6 +182,7 @@ class zentaomaxTesttask extends testtaskModel
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getTesttasks();
 
+        $checkedItem = $this->post->checkedItem ? $this->post->checkedItem : $this->cookie->checkedItem;
         $orderBy = str_replace('product_asc,', '', $orderBy);
         $tasks   = $this->dao->select("DISTINCT t1.*, t5.multiple, IF(t2.shadow = 1, t5.name, t2.name) AS productName, t3.name as executionName, t4.name AS buildName, t4.branch AS branch, t5.name AS projectName")
             ->from(TABLE_TESTTASK)->alias('t1')
@@ -189,6 +192,7 @@ class zentaomaxTesttask extends testtaskModel
             ->leftJoin(TABLE_PROJECT)->alias('t5')->on('t3.project = t5.id')
             ->leftJoin(TABLE_TESTTASKPRODUCT)->alias('t6')->on('t1.id = t6.task')
             ->where('t1.deleted')->eq('0')
+            ->beginIF($checkedItem)->andWhere('t1.id')->in(explode(',', $checkedItem))->fi()
             ->beginIF($objectType == 'execution')->andWhere('t1.execution', true)->eq((int)$executionID)->orWhere('t6.execution')->eq((int)$executionID)->markRight(1)->fi()
             ->beginIF($objectType == 'project')->andWhere('t1.project', true)->eq((int)$executionID)->orWhere('t6.project')->eq((int)$executionID)->markRight(1)->fi()
             ->beginIF($productID)->andWhere('t1.product', true)->eq($productID)->orWhere('t6.product')->eq($productID)->markRight(1)->fi()

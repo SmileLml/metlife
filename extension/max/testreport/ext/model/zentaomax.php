@@ -15,9 +15,12 @@ public function getList($objectID, $objectType, $extra = 0, $orderBy = 'id_desc'
 {
     if(common::isTutorialMode()) return $this->loadModel('tutorial')->getTestReports();
 
+    $checkedItem = $this->post->checkedItem ? $this->post->checkedItem : $this->cookie->checkedItem;
+
     $reports = $this->dao->select('DISTINCT t1.*')->from(TABLE_TESTREPORT)->alias('t1')
         ->leftjoin(TABLE_TESTTASKPRODUCT)->alias('t2')->on('t1.tasks=t2.task')
         ->where('t1.deleted')->eq(0)
+        ->beginIF($checkedItem)->andWhere('t1.id')->in(explode(',', $checkedItem))->fi()
         ->beginIF($objectType == 'execution')
         ->andWhere('(t1.execution')->eq($objectID)
         ->orWhere('t2.execution')->eq($objectID)
@@ -29,7 +32,7 @@ public function getList($objectID, $objectType, $extra = 0, $orderBy = 'id_desc'
         ->markRight(1)
         ->fi()
         ->beginIF($objectType == 'product' && $extra)->andWhere('t1.objectID')->eq($extra)->andWhere('t1.objectType')->eq('testtask')->fi()
-        ->beginIF($objectType == 'product' && !$extra)
+        ->beginIF($objectType == 'product' && $objectID && !$extra)
         ->andWhere('(t1.product')->eq($objectID)
         ->orWhere('t2.product')->eq($objectID)
         ->markRight(1)

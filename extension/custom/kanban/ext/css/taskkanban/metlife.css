@@ -1,0 +1,72 @@
+#kanbanBox {position: relative;}
+
+#reginHeaderBox {background-color: #f4f5f7; z-index: 100; display: flex; align-items: center; gap: 1.5rem; justify-content: space-between; width: 100%; flex-wrap: wrap;}
+#regionNavTabs {width: 100%; height: 42px;}
+#regionNavTabs > ul {display: inline-flex; border-bottom: none; margin-bottom: -3px;}
+#regionNavTabs > ul > li {padding: 0; text-align: center;}
+#regionNavTabs > ul > li > a {min-width: 134px; overflow: hidden; white-space: nowrap; z-index: 0; position: relative; padding: 1.7rem; margin-left: -20px; background: none; outline: 0; cursor: pointer !important;}
+#regionNavTabs > ul > li:first-child > a {margin-left: 0;}
+#regionNavTabs > ul > li.active > a {z-index: 1;}
+#regionNavTabs > ul > li.active > a::before {background-color: #fff;}
+#regionNavTabs > ul > li > a:before {content: ""; position: absolute; top: -1rem; left: 0; background: #f8f8f8; height: 100%; width: 100%; z-index: -1; border-top-left-radius: 1rem; border-top-right-radius: 1rem; transform: perspective(0.5rem) rotateX(2deg); transform-origin: bottom;}
+#regionNavTabs > ul > li > a > span {vertical-align: bottom; overflow: hidden; max-width: 6em; white-space: nowrap; display: inline-block;}
+#regionNavTabs > ul > li.active > a > span {color: #2b80ff!important;}
+
+#conditionBox {display: flex; background: #fff; padding: 20px; margin-top: -16px; width: 100%; justify-content: space-between;}
+#conditionBox .query-condition-box {display: flex; align-items: center;}
+#conditionBox .query-condition-box  > div.input-group {padding-left: 20px;}
+
+#kanbanContainer {margin-bottom: 0px;}
+#kanbanContainer .kanban {min-height: 200px;}
+#kanbans .kanban-lane {min-height: 150px; margin-top: 2px;}
+
+#reginHeaderBox.affixed {margin-bottom: 5px; position: fixed; top: 0px; width: calc(100% - 80px)};
+#reginHeaderBox.affixed + #kanbanContainer .kanban-board.kanban-affixed > .kanban-header {margin-top: 114px; z-index: 10;}
+#reginHeaderBox.affixed + #kanbanContainer .kanban-board.kanban-affixed > .kanban-header {margin-top: 114px; z-index: 10;}
+#reginHeaderBox.affixed + #kanbanContainer .kanban-board.kanban-affixed > .kanban-header + .kanban-lane {margin-top: 76px;}
+#reginHeaderBox.affixed ul {margin-bottom: -10px;}
+#reginHeaderBox.affixed ul > li {margin-bottom: 0px !important;}
+
+.kanban-affixed .kanban-header-col > .title > .text {color: #fff!important}
+.kanban-affixed .kanban-header-col > .title > .count {opacity:1; color: #fff!important;}
+.kanban-affixed .kanban-header-col > .title > .text-grey {opacity:1; color: #fff!important;}
+
+.kanban-item {position: relative}
+.kanban-item > .kanban-card > .title {display: block; line-height: 18px;}
+.kanban-item > .kanban-card > .title:hover {color: #2272eb}
+.kanban-item > .kanban-card > .info {margin-top: 4px; position: relative;}
+.kanban-item > .kanban-card > .info > .pri {height: 14px; border-width: 1px; font-size: 12px; line-height: 12px; min-width: 14px; padding: 0 1px;}
+.kanban-item > .kanban-card > .info > .estimate{margin-left: 4px; color: #999; background-color: rgb(255, 255, 255); padding: 3px 0px; max-width: 60px; overflow: hidden; white-space: nowrap;}
+.kanban-item > .kanban-card > .info > .time {margin-left: 4px; font-size: 12px; background: rgb(242, 242, 242)}
+.kanban-item > .kanban-card > .info > .user {position: absolute; right: 0; top: -2px}
+.kanban-item > .kanban-card > .info > .user > .avatar {display: inline-block; width: 24px; height: 24px; line-height: 24px; margin-right: 0px; margin-left: 2px}
+.kanban-item > .kanban-card > .info > .user > span {display: inline-block; color: transparent; width: 2px; height: 2px; background-color: #8990a2; position: sticky; border-radius: 50%; top: 3px; margin: 0 7px;}
+.kanban-item > .kanban-card > .info > .user > span:before,
+.kanban-item > .kanban-card > .info > .user > span:after {content: ''; display: block; position: absolute; width: 2px; height: 2px; background-color: #8990a2; top: 0; border-radius: 50%}
+.kanban-item > .kanban-card > .info > .user > span:before {left: -4px;}
+.kanban-item > .kanban-card > .info > .user > span:after {right: -4px;}
+.kanban-card {height: auto !important; padding: 8px 14px !important; min-height: 60px; padding-right: 10px !important;}
+.kanban-card > .title, .kanban-card > .productplanTitle, .kanban-card > .releaseTitle, .kanban-card > .buildTitle {word-break: break-all;}
+.kanban-card > .info {position: relative; margin-top: 5px}
+.kanban-card > .info > .info + .info {margin-left: 8px}
+@-moz-document url-prefix(){ .region .kanban-lane-items{scrollbar-width:thin; padding:5px 0px 5px 5px !important;} .region .kanban-card .info .user{right: -6px !important;}}
+.kanban-card > .title {overflow: hidden; white-space: nowrap; text-overflow: clip;}
+
+.progress-box {width:100%; display: flex; flex-direction: row; margin-top: 10px;}
+.progress {flex: auto; margin: 5px auto 5px;}
+.progress-number {padding-left: 5px;}
+.kanban-item .delay .progress-box > .progress-number {color: #FFF;}
+.kanban-item .delay {background-color: rgb(177, 11, 11);}
+.kanban-item .delay .title, .kanban-item .delay .actions .icon-more-v, .kanban-item .delay .info > .label-pri, .kanban-item .delay .info > .estimate, .kanban-item .delay .info > .user .label-teamSumCount, .kanban-item .delay .info > .label-light {color: #FFF;}
+.kanban-item .delay .info .label-light {background-color: rgb(177, 11, 11);}
+.kanban-item .delay .info .pri {border-color: #FFF;}
+.kanban-card .info .delay {color: #fc5959; background: #fff !important;}
+.kanban-item .card-delay {background: #ef7f88;}
+.card-delay .pri {background: #ef7f88;}
+.card-delay .estimate {background-color: #ef7f88 !important; color: #000 !important;}
+.card-delay .time {background: #ef7f88 !important;}
+
+.kanban-lane-items .kanban-item {margin-right: 9px;}
+.kanban-lane-col.has-scrollbar .kanban-item {margin-right: 0;}
+.icon-message {margin-right: 5px; font-weight: 600;}
+.pull-right{margin-left: 10px;}

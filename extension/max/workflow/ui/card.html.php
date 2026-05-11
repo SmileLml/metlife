@@ -84,6 +84,15 @@ foreach($flows as $flow)
         set::url($flow->belong ? 'javascript:activate(' . $flow->id . ')' : $this->createLink('workflow', 'activate', "id={$flow->id}&type=all"))
     );
 
+    if(hasPriv('workflow', 'export')) $actionItems[] = array
+    (
+        'text'        => $lang->export,
+        'url'         => inlink('export', "id=$flow->id"),
+        'data-toggle' => 'modal',
+        'data-type'   => 'iframe',
+        'data-size'   => 'sm'
+    );
+
     $cards[] = div
     (
         setClass('col flex-none w-1/4'),

@@ -20,6 +20,7 @@ class zentaomaxTesttaskTao extends testtaskTao
      */
     public function fetchTesttaskList($productID, $branch = '', $projectID = 0, $unit = 'no', $scope = '', $status = '', $begin = '', $end = '', $orderBy = '', $pager = null)
     {
+        $checkedItem = $this->post->checkedItem ? $this->post->checkedItem : $this->cookie->checkedItem;
         return $this->dao->select("DISTINCT t1.*, t5.multiple, IF(t2.shadow = 1, t5.name, t2.name) AS productName, t3.name AS executionName, t4.name AS buildName, t4.branch AS branch, t5.name AS projectName, CONCAT(t4.name, '/', t3.name) as executionBuild")
             ->from(TABLE_TESTTASK)->alias('t1')
             ->leftJoin(TABLE_PRODUCT)->alias('t2')->on('t1.product = t2.id')
@@ -29,6 +30,7 @@ class zentaomaxTesttaskTao extends testtaskTao
             ->leftJoin(TABLE_TESTTASKPRODUCT)->alias('t6')->on('t1.id = t6.task')
             ->where('t1.deleted')->eq(0)
             ->andWhere('t2.deleted')->eq(0)
+            ->beginIF($checkedItem)->andWhere('t1.id')->in(explode(',', $checkedItem))->fi()
             ->beginIF($unit == 'unit')->andWhere('t1.auto')->eq('unit')->fi()
             ->beginIF($unit != 'unit')->andWhere('t1.auto')->ne('unit')->fi()
             ->beginIF(!$this->app->user->admin)->andWhere('t1.execution')->in("0,{$this->app->user->view->sprints}")->fi()

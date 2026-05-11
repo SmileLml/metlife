@@ -54,6 +54,13 @@ $config->testtask->actionList['view']['url']         = array('module' => 'testta
 $config->testtask->actionList['view']['data-toggle'] = 'modal';
 $config->testtask->actionList['view']['data-size']   = 'lg';
 
+$config->testtask->actionList['viewFiles']['icon']        = 'paper-clip';
+$config->testtask->actionList['viewFiles']['text']        = $lang->testtask->viewFiles;
+$config->testtask->actionList['viewFiles']['hint']        = $lang->testtask->viewFiles;
+$config->testtask->actionList['viewFiles']['url']         = array('module' => 'testtask', 'method' => 'viewFiles', 'params' => 'taskID={id}');
+$config->testtask->actionList['viewFiles']['data-toggle'] = 'modal';
+$config->testtask->actionList['viewFiles']['data-size']   = 'lg';
+
 $config->testtask->actionList['unitCases']['icon'] = 'list-alt';
 $config->testtask->actionList['unitCases']['text'] = $lang->testtask->unitCases;
 $config->testtask->actionList['unitCases']['hint'] = $lang->testtask->unitCases;

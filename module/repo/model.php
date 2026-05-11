@@ -75,6 +75,13 @@ class repoModel extends model
                 unset($this->lang->devops->menu->tag);
                 unset($this->lang->devops->menu->branch);
             }
+            if($repo->SCM == 'Azure')
+            {
+                unset($this->lang->devops->menu->commit);
+                unset($this->lang->devops->menu->branch);
+                unset($this->lang->devops->menu->tag);
+                unset($this->lang->devops->menu->mr);
+            }
         }
 
         if(!in_array($this->app->methodName, $this->config->repo->notSetMenuVars)) common::setMenuVars('devops', $repoID);
@@ -679,6 +686,7 @@ class repoModel extends model
 
             /* Add webhook. */
             if($repo->SCM == 'Gitlab') $this->loadModel('gitlab')->updateCodePath((int)$repo->serviceHost, (int)$repo->serviceProject, $repo->id);
+            if($repo->SCM == 'Azure')  $this->loadModel('azure')->updateCodePath((int)$repo->serviceHost, $repo->azureCollectionName, $repo->azureProjectName, $repo->serviceProject, $repo->id);
         }
 
         if($repo->encrypt == 'base64') $repo->password = base64_decode($repo->password);
@@ -840,15 +848,19 @@ class repoModel extends model
      * @param  string        $begin
      * @param  string        $end
      * @param  object|string $query
+     * @param  string        $branchOrTag
      * @access public
      * @return array
      */
-    public function getCommits($repo, $entry, $revision = 'HEAD', $type = 'dir', $pager = null, $begin = '', $end = '', $query = null)
+    public function getCommits($repo, $entry, $revision = 'HEAD', $type = 'dir', $pager = null, $begin = '', $end = '', $query = null, $branchOrTag = 'branch')
     {
         if(common::isTutorialMode()) return $this->loadModel('tutorial')->getCommits();
-
         if(!isset($repo->id)) return array();
-        if(in_array($repo->SCM, $this->config->repo->notSyncSCM)) return $this->loadModel('gitlab')->getCommits($repo, $entry, $pager, $begin, $end, $query);
+        if(in_array($repo->SCM, $this->config->repo->notSyncSCM))
+        {
+            if($repo->SCM == 'Azure') return $this->loadModel($repo->SCM)->getCommits($repo, $entry, $pager, $begin, $end, $query, $branchOrTag);
+            return $this->loadModel($repo->SCM)->getCommits($repo, $entry, $pager, $begin, $end, $query);
+        }
 
         $entry         = ltrim($entry, '/');
         $entry         = empty($entry) ? '' : '/' . $entry;
@@ -1809,20 +1821,41 @@ class repoModel extends model
         {
             if($getCodePath)
             {
-                if($repo->SCM == 'Gitlab') $repo->serviceProject = (int)$repo->serviceProject;
-                $project = $this->loadModel($repo->SCM)->apiGetSingleProject((int)$repo->serviceHost, $repo->serviceProject);
-                if(isset($project->web_url) && $repo->path != $project->web_url)
+                if($repo->SCM == 'Gitlab')
                 {
-                    $repo->path = $project->web_url;
-                    $this->dao->update(TABLE_REPO)->set('path')->eq($repo->path)->where('id')->eq($repo->id)->exec();
+                    $repo->serviceProject = (int)$repo->serviceProject;
+                    $project = $this->loadModel('gitlab')->apiGetSingleProject((int)$repo->serviceHost, $repo->serviceProject);
+                    if(isset($project->web_url) && $repo->path != $project->web_url)
+                    {
+                        $repo->path = $project->web_url;
+                        $this->dao->update(TABLE_REPO)->set('path')->eq($repo->path)->where('id')->eq($repo->id)->exec();
+                    }
+                }
+                elseif($repo->SCM == 'Azure')
+                {
+                    $project = $this->loadModel('azure')->apiGetSingleProject((int)$repo->serviceHost, $repo->azureCollectionName, $repo->azureProjectName, $repo->serviceProject);
+                    if(isset($project->webUrl) && $repo->path != $project->webUrl)
+                    {
+                        $repo->path = $project->webUrl;
+                        $this->dao->update(TABLE_REPO)->set('path')->eq($repo->path)->where('id')->eq($repo->id)->exec();
+                    }
                 }
             }
 
-            $repo->path     = (!$repo->path && $service) ? sprintf($this->config->repo->{$service->type}->apiPath, $service->url, $repo->serviceProject) : $repo->path;
-            $repo->apiPath  = sprintf($this->config->repo->{$service->type}->apiPath, $service->url, $repo->serviceProject);
+            if($repo->SCM == 'Azure')
+            {
+                $repo->path     = (!$repo->path && $service) ? sprintf($this->config->repo->{$service->type}->apiPath, $service->url, $repo->azureCollectionName, $repo->azureProjectName, $repo->serviceProject) : $repo->path;
+                $repo->apiPath  = sprintf($this->config->repo->{$service->type}->apiPath, $service->url, $repo->azureCollectionName, $repo->azureProjectName, $repo->serviceProject);
+                $repo->codePath = isset($project->webUrl) ? $project->webUrl : $repo->path;
+            }
+            else
+            {
+                $repo->path     = (!$repo->path && $service) ? sprintf($this->config->repo->{$service->type}->apiPath, $service->url, $repo->serviceProject) : $repo->path;
+                $repo->apiPath  = sprintf($this->config->repo->{$service->type}->apiPath, $service->url, $repo->serviceProject);
+                $repo->codePath = isset($project->web_url) ? $project->web_url : $repo->path;
+            }
             $repo->client   = $service ? $service->url : '';
             $repo->password = $service ? $service->token : '';
-            $repo->codePath = isset($project->web_url) ? $project->web_url : $repo->path;
         }
         else
         {
@@ -2463,10 +2496,18 @@ class repoModel extends model
         {
             $scm = $this->app->loadClass('scm');
             $scm->setEngine($repo);
-            $commits = $scm->engine->getCommitsByPath('', '', 'HEAD', 1, 1);
+            if($repo->SCM == 'Azure')
+            {
+                $commits = $scm->engine->getCommitLatest();
+            }
+            else
+            {
+                $commits = $scm->engine->getCommitsByPath('', '', 'HEAD', 1, 1);
+            }
+
             if(empty($commits)) return;
 
-            $commitDate = $repo->SCM == 'Gitlab' ? $commits[0]->committed_date : $commits[0]->author->when;
+            $commitDate = ($repo->SCM == 'Gitlab' || $repo->SCM == 'Azure') ? $commits[0]->committed_date : $commits[0]->author->when;
             if(!empty($commitDate))
             {
                 $lastCommitDate = date('Y-m-d H:i:s', strtotime($commitDate));

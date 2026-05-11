@@ -10,6 +10,9 @@
 namespace zin;
 
 include($this->app->getModuleRoot() . 'ai/ui/inputinject.html.php');
+$viewName = $lang->testreport->allProduct;
+if($currentObjectID && $currentObjectType) $viewName = \zget($products, $currentObjectID);
+if($objectType == 'product' && !$currentObjectID) $viewName = \zget($products, $objectID);
 
 foreach($reports as $report)
 {
@@ -25,16 +28,45 @@ $tableData = initTableData($reports, $config->testreport->dtable->fieldList, $th
 $cols = array_values($config->testreport->dtable->fieldList);
 $data = array_values($tableData);
 
+$productItems = array();
+$productItems[] = array('text' => $lang->testreport->allProduct, 'url' => createLink($this->app->rawModule, $this->app->rawMethod, "objectID={$objectID}&objectType={$objectType}&extra={$extra}&orderBy={$orderBy}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}&currentObjectID=0&currentObjectType={$objectType}"));
+if($objectType == 'product')
+{
+    $productItems[] = array('text' => \zget($products, $objectID), 'url' => createLink($this->app->rawModule, $this->app->rawMethod, "objectID={$objectID}&objectType={$objectType}&extra={$extra}&orderBy={$orderBy}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}&currentObjectID={$objectID}&currentObjectType=product"));
+}
+else
+{
+    foreach($currentProducts as $currentProductID => $currentProduct)
+    {
+        $productItems[] = array('text' => $currentProduct, 'url' => createLink($this->app->rawModule, $this->app->rawMethod, "objectID={$objectID}&objectType={$objectType}&extra={$extra}&orderBy={$orderBy}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}&currentObjectID={$currentProductID}&currentObjectType=product"));
+    }
+}
+
+$productDropdown = dropdown
+(
+    to('trigger', btn($viewName, setClass('ghost'))),
+    set::items($productItems)
+);
+
 featureBar
 (
     set::module('testreport'),
     set::method('browse'),
     set::current('all'),
-    set::linkParams("objectID={$objectID}&objectType={$objectType}&extra={$extra}&orderBy={$orderBy}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}")
+    set::linkParams("objectID={$objectID}&objectType={$objectType}&extra={$extra}&orderBy={$orderBy}&recTotal={$pager->recTotal}&recPerPage={$pager->recPerPage}&pageID={$pager->pageID}"),
+    to::before($productDropdown)
 );
-
+$canExport = common::hasPriv('testreport', 'export');
 toolbar
 (
+    $canExport ? btn
+    (
+        setClass('ghost'),
+        set::icon('export'),
+        set::url(createLink('testreport', 'export', "objectID={$objectID}&objectType={$objectType}&extra={$extra}&orderBy={$orderBy}&currentObjectID={$currentObjectID}&currentObjectType={$currentObjectType}")),
+        setData(array('toggle' => 'modal')),
+        set::text($lang->testreport->import)
+    ) : null,
     $objectType != 'project' && $objectType != 'execution' && hasPriv('testreport', 'create') ? btngroup
     (
         btn
@@ -55,12 +87,15 @@ dtable
 (
     set::cols($cols),
     set::data($data),
+    set::checkable(true),
     set::userMap($users),
     set::orderBy($orderBy),
     set::sortLink(createLink($app->rawModule, $app->rawMethod, $linkParams)),
     set::fixedLeftWidth('0.33'),
+    set::onRenderCell(jsRaw('window.onRenderCell')),
     set::footPager(usePager()),
-    set::emptyTip($lang->testreport->noReport)
+    set::emptyTip($lang->testreport->noReport),
+    set::onCheckChange(jsRaw('window.checkedChange')),
 );
 
 render();

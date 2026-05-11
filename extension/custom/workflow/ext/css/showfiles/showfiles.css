@@ -1,0 +1,8 @@
+.flow-block {height: 200px}
+.info {height: 60px}
+.flow-block:hover .footerbar{display: block;}
+.searchBox{display: flex; gap: 5px;}
+.searchInput{flex: 1; display: flex; flex-direction: column;}
+.sort-container{margin-bottom: 10px;}
+.highlightText { background-color: #ffff80;}
+.importBtn{position: absolute; bottom: 10px; right: 10px;}

@@ -171,6 +171,25 @@ if($config->edition == 'ipd')
     }
 }
 
+foreach($tableData as $taskKey => $task)
+{
+    if($task->mode == 'multi')
+    {
+        foreach($task->team as $tempTeam)
+        {
+            if($tempTeam->account == $this->app->user->account) continue;
+        }
+    }
+    if($task->assignedTo == $this->app->user->account) continue;
+    foreach($task->actions as $key => $action)
+    {
+        if(in_array($action['name'], array('start', 'finish', 'restart')))
+        {
+            $tableData[$taskKey]->actions[$key]['disabled'] = true;
+        }
+    }
+}
+
 $viewType = $this->cookie->taskViewType ? $this->cookie->taskViewType : 'tree';
 toolbar
 (

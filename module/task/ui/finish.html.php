@@ -49,30 +49,10 @@ else
                     $task->myConsumed . $lang->task->suffixHour
                 )
             );
-
-        $assignedToControl = formGroup
-            (
-                set::width('1/2'),
-                set::label($lang->story->assignTo),
-                set::control('input'),
-                set::disabled(true),
-                set::value(zget($members, $task->nextBy)),
-                formHidden('assignedTo', $task->nextBy)
-            );
     }
     else
     {
         $consumedControl = null;
-
-        $assignedToControl = formGroup
-            (
-                set::width('1/2'),
-                set::name('assignedTo'),
-                set::label($lang->story->assignTo),
-                set::control('picker'),
-                set::value($task->nextBy),
-                set::items($members)
-            );
     }
 
     modalHeader
@@ -128,7 +108,6 @@ else
                 set::suffixWidth(20)
             )
         ),
-        $assignedToControl,
         formGroup
         (
             set::width('1/2'),

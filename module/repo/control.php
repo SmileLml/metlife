@@ -152,6 +152,12 @@ class repo extends control
         if($_POST)
         {
             /* Prepare data. */
+            if($this->post->SCM == 'Azure')
+            {
+                $this->config->repo->form->create['azureCollectionName'] = array('required' => false, 'type' => 'string', 'default' => '');
+                $this->config->repo->form->create['azureProjectName']    = array('required' => false, 'type' => 'string', 'default' => '');
+            }
+
             $formData         = form::data($this->config->repo->form->create);
             $isPipelineServer = in_array(strtolower($this->post->SCM), $this->config->repo->gitServiceList) ? true : false;
             $repo             = $this->repoZen->prepareCreate($formData, $isPipelineServer);
@@ -164,13 +170,22 @@ class repo extends control
             {
                 /* Add webhook. */
                 $repo = $this->repo->getByID($repoID);
-                $this->loadModel($this->post->SCM)->updateCodePath($repo->serviceHost, (int)$repo->serviceProject, (int)$repo->id);
+                if($repo->SCM == 'Azure')
+                {
+                    $this->loadModel('azure')->updateCodePath($repo->serviceHost, $repo->azureCollectionName, $repo->azureProjectName, $repo->serviceProject, (int)$repo->id);
+                }
+                else
+                {
+                    $this->loadModel($this->post->SCM)->updateCodePath($repo->serviceHost, (int)$repo->serviceProject, (int)$repo->id);
+                }
+
                 $this->repo->updateCommitDate($repoID);
             }
 
             $this->loadModel('action')->create('repo', $repoID, 'created');
 
             if($this->viewType == 'json') return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'id' => $repoID));
+
             $link = $this->repo->createLink('showSyncCommit', "repoID=$repoID&objectID=$objectID", '', false);
             return $this->send(array('result' => 'success', 'message' => $this->lang->saveSuccess, 'locate' => $link, 'callback' => "importJob($repoID)"));
         }
@@ -383,7 +398,7 @@ class repo extends control
         $pathInfo = helper::mbPathinfo($entry);
 
         $repo = $this->repo->getByID($repoID);
-        if($repo->SCM == 'Gitlab') $repo = $this->repo->processGitService($repo, true);
+        if($repo->SCM == 'Gitlab' || $repo->SCM == 'Azure') $repo = $this->repo->processGitService($repo, true);
 
         $dropMenus = array();
         if(in_array($repo->SCM, $this->config->repo->gitTypeList)) $dropMenus = $this->repoZen->getBranchAndTagItems($repo, $this->cookie->repoBranch);
@@ -479,6 +494,7 @@ class repo extends control
 
         /* Get repo and synchronous commit. */
         $repo = $this->repo->getByID($repoID);
+
         if($repo->SCM == 'Git' && !is_dir($repo->path)) return $this->sendError(sprintf($this->lang->repo->error->notFound, $repo->name, $repo->path), $this->repo->createLink('maintain'));
         if($this->repoZen->checkRepoInternet($repo)) return $this->sendError($this->lang->repo->error->connect, true);
         if(!$repo->synced) return $this->locate($this->repo->createLink('showSyncCommit', "repoID=$repoID&objectID=$objectID"));
@@ -486,6 +502,7 @@ class repo extends control
         /* Set branch or tag for git. */
         $branchID = $branchID ? base64_decode(helper::safe64Decode($branchID)) : '';
         list($branchID, $branches, $tags) = $this->repoZen->setBranchTag($repo, $branchID);
+
         if($this->app->tab == 'devops' && $repo->SCM != 'Subversion' && empty($branches)) return $this->sendError($this->lang->repo->error->empty, true);
 
         /* Refresh repo. */
@@ -494,20 +511,21 @@ class repo extends control
         {
             helper::setcookie('repoRefresh', 0);
             $this->repo->updateCommit($repoID, $objectID, $branchID);
-            if($repo->SCM == 'Gitlab') $this->repo->checkDeletedBranches($repoID, $branches);
+            if($repo->SCM == 'Gitlab' && $repo->SCM == 'Azure') $this->repo->checkDeletedBranches($repoID, $branches);
         }
 
         /* Get revisions. */
         $this->app->loadClass('pager', true);
         $pager        = new pager($recTotal, $recPerPage, $pageID);
-        $revisions    = $this->repoZen->getCommits($repo, $path, $revision, $type, $pager, $objectID);
+        $revisions    = $this->repoZen->getCommits($repo, $path, $revision, $type, $pager, $objectID, $branchOrTag);
+
         $lastRevision = empty($revisions) ? new stdclass() : current($revisions);
 
         if($path == '') $this->repoZen->updateLastCommit($repo, $lastRevision);
 
         /* Get files info. */
         $base64BranchID = helper::safe64Encode(base64_encode($branchID));
-        $infos          = $this->repoZen->getFilesInfo($repo, $path, $branchID, $base64BranchID, $objectID);
+        $infos          = $this->repoZen->getFilesInfo($repo, $path, $branchID, $base64BranchID, $objectID, $branches, $tags, $branchOrTag);
 
         /* Synchronous commit only in root path. */
         if(in_array($repo->SCM, $this->config->repo->gitTypeList) && $repo->SCM != 'Gitlab' && empty($path) && $infos && empty($revisions)) $this->locate($this->repo->createLink('showSyncCommit', "repoID=$repoID&objectID=$objectID&branch=" . helper::safe64Encode(base64_encode($this->cookie->repoBranch))));
@@ -1266,6 +1284,7 @@ class repo extends control
         $this->scm->setEngine($repo);
 
         $branchID = $repo->SCM == 'Subversion' ? '' : (string)$this->cookie->syncBranch;
+
         if(in_array($repo->SCM, $this->config->repo->gitTypeList) && !$this->cookie->syncBranch)
         {
             $branches = $this->scm->branch();
@@ -1765,8 +1784,15 @@ class repo extends control
      */
     public function ajaxGetFileCommitInfo()
     {
-        $repo   = $this->repo->getByID((int)$this->post->repoID);
-        $commit = $this->loadModel('gitlab')->getFileLastCommit($repo, (string)$this->post->path, (string)$this->post->branch);
+        $repo = $this->repo->getByID((int)$this->post->repoID);
+        if($repo->SCM == 'Azure')
+        {
+            $commit = $this->loadModel($repo->SCM)->getFileLastCommit($repo, (string)$this->post->path, (string)$this->post->branch, $this->post->branchOrTag);
+        }
+        else
+        {
+            $commit = $this->loadModel($repo->SCM)->getFileLastCommit($repo, (string)$this->post->path, (string)$this->post->branch);
+        }
         $commit->comment = $this->repo->replaceCommentLink($commit->message);
         echo json_encode($commit);
     }

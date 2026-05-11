@@ -1,0 +1,53 @@
+.exportComment{display: block; padding: 12px 20px; margin: 15px 0; background: #FFF; border-left: 4px solid #4a90e2; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); font-size: 16px; color: #939393;}
+.exportComment p{margin: auto 0;}
+.content{padding: 0% 20%; display: none;}
+.content.active{display: block;}
+.fieldInfo{background-color: rgb(239, 241, 243);color: black;font-size: 13px;padding: 7px 7px;border-radius: 4px;}
+
+#editorNav {min-height: 30px; position: relative; margin: 8px 0;}
+#editorNavLeft {position: absolute; top: 0; left: 0;}
+#editorNavRight {position: absolute; top: 0; right: 0;}
+#editorNavCenter {text-align: center;}
+#editorNavCenter > .title {line-height: 28px; display: inline-block; margin-right: 10px; font-size: 16px; vertical-align: middle;}
+
+#editorMenu {min-height: 40px; position: relative; box-shadow: 0 0 8px 2px rgba(225,225,225,.5); border-radius: 4px 4px 0 0; background: #fff; padding: 10px; margin-bottom: 1px;}
+#editorMenuLeft {position: absolute; top: 10px; left: 10px;}
+#editorMenuRight {position: absolute; top: 10px; right: 10px;}
+#editorMenuRight .btn {min-width: 84px;}
+#editorMenuRight .btn:last-child {margin-left: 10px;}
+#editorSteps {text-align: center; height: 30px;}
+#editorSteps > ul {display: inline-block; padding: 0; margin: 0;}
+#editorSteps > ul > li {position: relative;}
+#editorSteps > ul > li.active > a {background-color: #1CA5FF;}
+#editorSteps > ul > li > a {min-width: 120px; padding: 5px 20px; text-align: center; transition: none;}
+#editorSteps > ul > li > a:hover {background-color: transparent;}
+#editorSteps > ul > li.active > a:hover{background-color: #2272EB;}
+#editorSteps > ul > li .step-number {display: inline-block; width: 14px; height: 14px; border-radius: 7px; text-align: center; line-height: 12px; border: 1px solid #A6AAB8; color: #A6AAB8; font-size: 12px; font-weight: bold; margin-right: 3px;}
+#editorSteps > ul > li > a:hover .step-number {color: #1ca5ff; border-color: #1ca5ff;}
+#editorSteps > ul > li.active .step-number,
+#editorSteps > ul > li.active a:hover .step-number {color: #fff; border-color: #fff;}
+#editorSteps > ul > li + li > a {padding-left: 35px;}
+#editorSteps > ul > li + li:before,
+#editorSteps > ul > li + li:after {content: ' '; width: 0; height: 0; border-style: solid; border-width: 15px 0 15px 15px; border-color: transparent transparent transparent #a6aab8; position: absolute; left: 0; top: 0;}
+#editorSteps > ul > li + li:after {border-left-color: #fff; left: -1px;}
+#editorSteps > ul > li.active + li:after {border-left-color: #1ca5ff;}
+#editorSteps > ul > li:hover {background-color: #eceef4;;}
+#editorSteps > ul > li:hover + li:after {border-left-color: #eceef4;}
+#editorSteps > ul > li.active:hover + li:after {border-left-color: #2272EB;}
+#editorSteps.editor-steps-advance > ul > li:last-child:before,
+#editorSteps.editor-steps-advance > ul > li:last-child:after {display: none;}
+#editorSteps.editor-steps-advance > ul > li:last-child > a {padding-left: 20px;}
+
+.info-table{margin-bottom: 30px; background: white; width: 100%;}
+.info-table thead th{background-color: #f8f9fa; font-size: 16px;}
+.info-table tbody td{border-right: 1px solid #f4f5f7;}
+.info-table tbody tr:last-child td{border-bottom: none;}
+.info-table tbody tr:hover{background-color: #fff;}
+.info-label{color: #7f8c8d; margin-top: 5px;}
+.info-label i{margin-right: 10px;}
+.info-value{font-size: 15px; line-height: 1.6; padding-top: 5px;}
+.icon-about, .icon-text, .icon-contacts, .icon-calendar, .icon-format-list-bulleted{color: #2e7fff;}
+
+.table tr td.null-field {color: #868e96; font-style: italic; position: relative;}
+.table tr td.null-field:before {margin-right: 8px; color: #adb5bd;}
+.null-tr {border: 10px solid #fff !important; background-color: #f8f9fa;}

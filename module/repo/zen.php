@@ -29,13 +29,14 @@ class repoZen extends repo
         {
             if(!$this->checkClient()) return false;
         }
+
         if(!$this->checkConnection()) return false;
 
         $repo = $formData
             ->setIf($isPipelineServer, 'password', $this->post->serviceToken)
-            ->setIf($this->post->SCM == 'Gitlab', 'path', '')
-            ->setIf($this->post->SCM == 'Gitlab', 'client', '')
-            ->setIf($this->post->SCM == 'Gitlab', 'extra', $this->post->serviceProject)
+            ->setIf($this->post->SCM == 'Gitlab' || $this->post->SCM == 'Azure', 'path', '')
+            ->setIf($this->post->SCM == 'Gitlab' || $this->post->SCM == 'Azure', 'client', '')
+            ->setIf($this->post->SCM == 'Gitlab' || $this->post->SCM == 'Azure', 'extra', $this->post->serviceProject)
             ->setIf($isPipelineServer, 'prefix', '')
             ->setIf($this->post->SCM == 'Git', 'account', '')
             ->setIf($this->post->SCM == 'Git', 'password', '')
@@ -550,23 +551,45 @@ class repoZen extends repo
      * @param  string    $branchID
      * @param  string    $base64BranchID
      * @param  int       $objectID
+     * @param  array     $branches
+     * @param  array     $tags
+     * @param  string    $branchOrTag
      * @access protected
      * @return array
      */
-    protected function getFilesInfo($repo, $path, $branchID, $base64BranchID, $objectID)
+    protected function getFilesInfo($repo, $path, $branchID, $base64BranchID, $objectID, $branches = array(), $tags = array(), $branchOrTag = 'branch')
     {
         $scm = $this->app->loadClass('scm');
         $scm->setEngine($repo);
-        if($repo->SCM == 'Gitlab')
+        if($repo->SCM == 'Gitlab' || $repo->SCM == 'Azure')
         {
-            $_COOKIE['repoBranch'] = $branchID ? $branchID : $this->cookie->repoBranch;
-            $infos = $this->repo->getGitlabFilesByPath($repo, $path, $branchID);
+            $_COOKIE['repoBranch']  = $branchID ? $branchID : $this->cookie->repoBranch;
+            $_COOKIE['branchOrTag'] = $branchOrTag ? $branchOrTag : (isset($tags[$this->cookie->repoBranch]) ? 'tag' : 'branch');
+            if($repo->SCM == 'Gitlab')
+            {
+                $infos = $this->repo->getGitlabFilesByPath($repo, $path, $branchID);
+            }
+            elseif($repo->SCM == 'Azure')
+            {
+                $infos = $scm->ls($path,);
+
+                foreach($infos as &$file)
+                {
+                    $base64Name = $this->repo->encodePath($file->path);
+                    $file->id   = $base64Name;
+                    $file->key  = $base64Name;
+                    $file->path = ltrim($file->path, '/');
+                    $file->text = $file->name;
+                }
+            }
+
             foreach($infos as &$file)
             {
                 $file->revision = '';
                 $file->comment  = '';
                 $file->account  = '';
                 $file->date     = '';
+                $file->scm      = $repo->SCM;
             }
         }
         else
@@ -802,7 +825,7 @@ class repoZen extends repo
 
             if(empty($branchID) and $this->cookie->repoBranch && $this->session->repoID == $repo->id) $branchID = $this->cookie->repoBranch;
             if(!isset($branches[$branchID]) && !isset($tags[$branchID])) $branchID = (string)key($branches);
-            if($branchID) $this->setRepoBranch($branchID);
+            if($branchID) $this->setRepoBranch($branchID, isset($tags[$branchID]) ? 'tag' : 'branch');
 
             return array($branchID, $branches, $tags);
         }
@@ -823,17 +846,20 @@ class repoZen extends repo
      * @param  string    $type
      * @param  object    $pager
      * @param  int       $objectID
+     * @param  string    $branchOrTag
      * @access protected
      * @return array
      */
-    protected function getCommits($repo, $path, $revision, $type, $pager, $objectID)
+    protected function getCommits($repo, $path, $revision, $type, $pager, $objectID, $branchOrTag)
     {
-        $revisions = $this->repo->getCommits($repo, $path, $revision, $type, $pager);
+        $revisions = $this->repo->getCommits($repo, $path, $revision, $type, $pager, '', '', null, $branchOrTag);
+
         $pathInfo  = '&root=' . $this->repo->encodePath(empty($path) ? '/' : $path);
         foreach($revisions as $item)
         {
             $item->link     = $this->repo->createLink('revision', "repoID={$repo->id}&objectID=$objectID&revision={$item->revision}" . $pathInfo);
             $item->revision = ($repo->SCM != 'Subversion' && $item->revision) ? substr($item->revision, 0, 10) : $item->revision;
+            $item->scm      = $repo->SCM;
         }
 
         return $revisions;
@@ -1433,6 +1459,7 @@ class repoZen extends repo
             if(empty($branches)) return array();
 
             $tags = $this->scm->tags('');
+
             foreach($tags as $tag) $branches[$tag] = $tag;
 
             if($branches)
@@ -1449,8 +1476,9 @@ class repoZen extends repo
                     if($branch == $branchID) break;
                 }
 
-                $this->setRepoBranch($branchID);
+                $this->setRepoBranch($branchID, isset($tags[$branchID]) ? 'tag' : 'branch');
                 helper::setcookie("syncBranch", $branchID, 0, $this->config->webRoot, '', $this->config->cookieSecure, true);
+                helper::setcookie("syncBranchOrTag", isset($tags[$branchID]) ? 'tag' : 'branch', 0, $this->config->webRoot, '', $this->config->cookieSecure, true);
             }
         }
 
@@ -1492,6 +1520,7 @@ class repoZen extends repo
             if(empty($branchID) || in_array($repo->SCM, $this->config->repo->notSyncSCM))
             {
                 helper::setcookie("syncBranch", '');
+                helper::setcookie("syncBranchOrTag", '');
 
                 $this->repo->markSynced($repo->id);
                 return $this->config->repo->repoSyncLog->finish;
@@ -1537,10 +1566,12 @@ class repoZen extends repo
      * @access public
      * @return void
      */
-    public function setRepoBranch($branch)
+    public function setRepoBranch($branch, $type = 'branch')
     {
         helper::setcookie("repoBranch", $branch, 0, $this->config->webRoot, '', $this->config->cookieSecure, false);
-        $_COOKIE['repoBranch'] = $branch;
+        helper::setcookie("branchOrTag", $type, 0, $this->config->webRoot, '', $this->config->cookieSecure, false);
+        $_COOKIE['repoBranch']  = $branch;
+        $_COOKIE['branchOrTag'] = $type;
     }
 
     /**
@@ -1662,10 +1693,10 @@ class repoZen extends repo
      * Build repo paths.
      *
      * @param  array $repos
-     * @access protected
+     * @access public
      * @return array
      */
-    protected function buildRepoPaths($repos)
+    public function buildRepoPaths($repos)
     {
         $pathList = array();
         foreach($repos as $repoID => $path)

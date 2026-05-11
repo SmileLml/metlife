@@ -55,9 +55,18 @@ featureBar
 );
 
 $canCreate = common::canModify('product', $product) && common::hasPriv('testtask', 'create');
+$canExport = common::hasPriv('testtask', 'export');
 
 toolbar
 (
+    $canExport ? btn
+    (
+        setClass('ghost'),
+        set::icon('export'),
+        set::url(createLink('testtask', 'export', array('productID' => $product->id, 'branch' => $branch, 'type' => $type, 'orderBy' => $orderBy, 'beginTime' => $beginTime, 'endTime' => $endTime))),
+        setData(array('toggle' => 'modal')),
+        set::text($lang->testtask->import)
+    ) : null,
     $canCreate ? btn
     (
         setClass('btn primary'),
@@ -79,6 +88,7 @@ dtable
 (
     set::cols($cols),
     set::data($data),
+    set::checkable(true),
     set::userMap($users),
     set::customCols(true),
     set::orderBy($orderBy),
@@ -88,7 +98,9 @@ dtable
     set::footPager(usePager()),
     set::emptyTip($lang->testtask->noTesttask),
     set::createTip($lang->testtask->create),
-    set::createLink($canCreate ? inlink('create', "product={$product->id}") : '')
+    set::createLink($canCreate ? inlink('create', "product={$product->id}") : ''),
+    set::onCheckChange(jsRaw('window.checkedChange')),
+    set::checkInfo(jsRaw('function(checkedIDList){return window.setStatistics(this, checkedIDList);}'))
 );
 
 render();

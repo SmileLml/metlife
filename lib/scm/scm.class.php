@@ -16,7 +16,7 @@ class scm
         $className = $scm . 'Repo';
         if($scm == 'git') $scm = 'gitrepo';
         if(!class_exists($className)) require($scm . '.class.php');
-        $this->engine = new $className($repo->client, in_array($scm, array('gitlab', 'gitfox')) ? $repo->apiPath : $repo->path, $repo->account, $repo->password, $repo->encoding, $repo);
+        $this->engine = new $className($repo->client, in_array($scm, array('gitlab', 'gitfox', 'azure')) ? $repo->apiPath : $repo->path, $repo->account, $repo->password, $repo->encoding, $repo);
     }
 
     /**
@@ -163,7 +163,7 @@ class scm
         if(!$extra) $diffs = $this->engine->diff($path, $fromRevision, $toRevision);
         if($extra)
         {
-            if(get_class($this->engine) == 'gitlab') $diffs = $this->engine->diff($path, $fromRevision, $toRevision, '', $extra);
+            if(get_class($this->engine) == 'gitlab' || get_class($this->engine) == 'azure') $diffs = $this->engine->diff($path, $fromRevision, $toRevision, '', $extra);
             if(get_class($this->engine) != 'gitlab') $diffs = $this->engine->diff($path, $fromRevision, $toRevision, $extra);
         }
 

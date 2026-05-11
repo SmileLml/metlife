@@ -41,8 +41,17 @@ featureBar
 
 $canModify = common::canModify('project', $project);
 $canCreate = $canModify && common::hasPriv('testtask', 'create');
+$canExport = common::hasPriv('testtask', 'export');
 toolbar
 (
+    $canExport ? btn
+    (
+        setClass('ghost'),
+        set::icon('export'),
+        set::url(createLink('testtask', 'export', array('objectID' => $project->id, 'branch' => 0, 'type' => 'project', 'orderBy' => $orderBy, 'beginTime' => '', 'endTime' => '', 'productID' => $productID))),
+        setData(array('toggle' => 'modal')),
+        set::text($lang->testtask->import)
+    ) : null,
     $canCreate ? btn
     (
         setClass('btn primary'),
